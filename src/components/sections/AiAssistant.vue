@@ -40,13 +40,7 @@
         />
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
           <BaseButton :disabled="loading || !q.trim()">{{ loading ? "生成中…" : "发送" }}</BaseButton>
-          <BaseButton variant="ghost" type="button" @click="fill('用一句话介绍你自己')">一句话自我介绍</BaseButton>
-          <BaseButton variant="ghost" type="button" @click="fill('你最有代表性的项目是什么？')">代表项目</BaseButton>
           <BaseButton variant="ghost" type="button" @click="clearChat">清空对话</BaseButton>
-        </div>
-
-        <div style="color: var(--muted); font-size: 12px;">
-          {{ modeNote }}
         </div>
       </form>
     </Modal>
@@ -54,7 +48,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from "vue";
+import { nextTick, ref, watch } from "vue";
 import Card from "../ui/Card.vue";
 import BaseButton from "../ui/BaseButton.vue";
 import Modal from "../ui/Modal.vue";
@@ -86,16 +80,10 @@ function clearChat() {
   messages.value = [
     {
       role: "assistant",
-      content: "已清空对话。你可以继续问：做过什么项目？擅长什么？为什么适合岗位？"
+      content: "已清空对话。"
     }
   ];
 }
-
-const modeNote = computed(() =>
-  usedOnline.value
-    ? "在线模式：由 /api/chat 返回（部署到 Vercel 并配置 DEEPSEEK_API_KEY 后可用）"
-    : "离线模式：未配置 API 或请求失败，使用本地模板回答（Demo 也能用）"
-);
 
 function offlineAnswer(question: string) {
   const topSkills = profile.skills

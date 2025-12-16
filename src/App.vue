@@ -30,7 +30,11 @@
       </SectionShell>
     </main>
 
-    <footer class="section">
+    <Modal v-if="open" title="AI 助手" @close="() => { open = false; showFooter = true; }">
+      <!-- Modal content -->
+    </Modal>
+
+    <footer v-if="showFooter" class="section">
       <div class="container" style="color: var(--muted); font-size: 13px;">
         © {{ year }} · Built with Vue3 + TypeScript + CSS Animations
       </div>
@@ -48,6 +52,20 @@ import ExperienceSection from "./components/sections/ExperienceSection.vue";
 import ProjectsSection from "./components/sections/ProjectsSection.vue";
 import ContactSection from "./components/sections/ContactSection.vue";
 import AiAssistant from "./components/sections/AiAssistant.vue";
+import { ref } from 'vue';
 
 const year = new Date().getFullYear();
+const showFooter = ref(true);
+const open = ref(false);
 </script>
+
+<style scoped>
+footer.section {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  text-align: center;
+}
+</style>

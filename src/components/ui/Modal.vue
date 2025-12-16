@@ -1,4 +1,5 @@
 <template>
+  <Teleport to="body">
   <div class="mask" @click.self="$emit('close')">
     <div class="panel">
       <div class="head">
@@ -10,6 +11,7 @@
       </div>
     </div>
   </div>
+  </Teleport>
 </template>
 
 <script setup lang="ts">
@@ -25,7 +27,7 @@ defineEmits<{ (e: "close"): void }>();
   display: grid;
   place-items: center;
   padding: 18px;
-  z-index: 50;
+  z-index: 1000;
 }
 .panel {
   width: min(720px, 100%);
