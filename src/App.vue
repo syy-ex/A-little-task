@@ -2,7 +2,7 @@
   <div>
     <AppHeader />
 
-    <main>
+    <main class="main">
       <HeroSection />
 
       <SectionShell id="about" title="关于我" subtitle="简短但信息密度高">
@@ -30,14 +30,9 @@
       </SectionShell>
     </main>
 
-    <Modal v-if="open" title="AI 助手" @close="() => { open = false; showFooter = true; }">
-      <!-- Modal content -->
-    </Modal>
 
-    <footer v-if="showFooter" class="section">
-      <div class="container" style="color: var(--muted); font-size: 13px;">
-        © {{ year }} · Built with Vue3 + TypeScript + CSS Animations
-      </div>
+    <footer class="footer-fixed">
+      <div class="container footer-inner">© {{ year }} · Built with Vue3 + TypeScript + CSS Animations</div>
     </footer>
   </div>
 </template>
@@ -52,20 +47,31 @@ import ExperienceSection from "./components/sections/ExperienceSection.vue";
 import ProjectsSection from "./components/sections/ProjectsSection.vue";
 import ContactSection from "./components/sections/ContactSection.vue";
 import AiAssistant from "./components/sections/AiAssistant.vue";
-import { ref } from 'vue';
-
 const year = new Date().getFullYear();
-const showFooter = ref(true);
-const open = ref(false);
 </script>
 
 <style scoped>
-footer.section {
+.main {
+  padding-bottom: calc(44px + env(safe-area-inset-bottom));
+}
+
+.footer-fixed {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 100%;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  display: flex;
+  justify-content: center;
+  padding: 10px 0 calc(10px + env(safe-area-inset-bottom));
+  background: rgba(5, 8, 20, 0.55);
+  backdrop-filter: blur(10px);
+  border-top: 1px solid var(--line);
+}
+
+.footer-inner {
+  color: var(--muted);
+  font-size: 13px;
   text-align: center;
 }
 </style>
