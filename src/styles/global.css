@@ -65,6 +65,7 @@ body::before {
     linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 55%, var(--bg-3) 100%);
   background-size: 180% 180%;
   animation: gradientShift 18s ease-in-out infinite;
+  opacity: 0.5;
   z-index: -2;
   pointer-events: none;
 }

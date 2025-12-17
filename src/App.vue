@@ -1,5 +1,6 @@
 <template>
   <div>
+    <UniverseBackground />
     <AppHeader />
 
     <main class="main">
@@ -38,6 +39,7 @@
 </template>
 
 <script setup lang="ts">
+import { defineAsyncComponent } from "vue";
 import AppHeader from "./components/AppHeader.vue";
 import SectionShell from "./components/SectionShell.vue";
 import HeroSection from "./components/sections/HeroSection.vue";
@@ -47,6 +49,7 @@ import ExperienceSection from "./components/sections/ExperienceSection.vue";
 import ProjectsSection from "./components/sections/ProjectsSection.vue";
 import ContactSection from "./components/sections/ContactSection.vue";
 import AiAssistant from "./components/sections/AiAssistant.vue";
+const UniverseBackground = defineAsyncComponent(() => import("./components/UniverseBackground.vue"));
 const year = new Date().getFullYear();
 </script>
 
