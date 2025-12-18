@@ -17,7 +17,7 @@
             {{ m.content }}
           </div>
         </div>
-        <div v-if="loading" class="row assistant">
+        <div v-if="loading && messages[messages.length - 1]?.role !== 'assistant'" class="row assistant">
           <div class="bubble assistant">正在生成…</div>
         </div>
       </div>
@@ -39,7 +39,7 @@
           "
         />
         <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center;">
-          <BaseButton :disabled="loading || !q.trim()">{{ loading ? "生成中…" : "发送" }}</BaseButton>
+          <BaseButton type="submit" :disabled="loading || !q.trim()">{{ loading ? "生成中…" : "发送" }}</BaseButton>
           <BaseButton variant="ghost" type="button" @click="clearChat">清空对话</BaseButton>
         </div>
       </form>
@@ -126,25 +126,119 @@ async function ask() {
 
   loading.value = true;
   messages.value.push({ role: "user", content: question });
+  const context = messages.value.slice(-12);
   q.value = "";
   usedOnline.value = false;
 
+  let assistantIndex = -1;
+  let lastScrollAt = 0;
+
+  const appendDelta = (delta: string) => {
+    if (assistantIndex === -1) {
+      messages.value.push({ role: "assistant", content: "" });
+      assistantIndex = messages.value.length - 1;
+    }
+    messages.value[assistantIndex].content += delta;
+
+    const now = Date.now();
+    if (now - lastScrollAt > 80) {
+      lastScrollAt = now;
+      scrollToBottom();
+    }
+  };
+
+  const typeText = async (text: string) => {
+    const chars = Array.from(text);
+    for (let i = 0; i < chars.length; i += 3) {
+      appendDelta(chars.slice(i, i + 3).join(""));
+      await new Promise((r) => setTimeout(r, 20));
+    }
+  };
+
   try {
-    const context = messages.value.slice(-12);
     const res = await fetch("/api/chat", {
       method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ messages: context, profile })
+      headers: {
+        "content-type": "application/json",
+        accept: "text/event-stream"
+      },
+      body: JSON.stringify({ messages: context, profile, stream: true })
     });
 
     if (!res.ok) throw new Error("api not ready");
-    const data = (await res.json()) as { answer: string };
-    messages.value.push({ role: "assistant", content: data.answer });
+
+    const contentType = res.headers.get("content-type") || "";
+    if (contentType.includes("text/event-stream")) {
+      const reader = res.body?.getReader();
+      if (!reader) throw new Error("no stream body");
+
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let finished = false;
+
+      while (!finished) {
+        const { value, done } = await reader.read();
+        if (done) break;
+
+        buffer += decoder.decode(value, { stream: true });
+        buffer = buffer.replace(/\r/g, "");
+
+        let sepIndex = buffer.indexOf("\n\n");
+        while (sepIndex !== -1) {
+          const rawEvent = buffer.slice(0, sepIndex);
+          buffer = buffer.slice(sepIndex + 2);
+
+          const lines = rawEvent.split("\n");
+          const dataLines: string[] = [];
+          for (const line of lines) {
+            if (!line.startsWith("data:")) continue;
+            dataLines.push(line.slice(5).trimStart());
+          }
+
+          const data = dataLines.join("\n").trim();
+          if (!data) {
+            sepIndex = buffer.indexOf("\n\n");
+            continue;
+          }
+
+          if (data === "[DONE]") {
+            finished = true;
+            break;
+          }
+
+          let json: { delta?: string; error?: string } | null = null;
+          try {
+            json = JSON.parse(data) as { delta?: string; error?: string };
+          } catch {
+            sepIndex = buffer.indexOf("\n\n");
+            continue;
+          }
+
+          if (json?.error) throw new Error(json.error);
+          if (json?.delta) appendDelta(json.delta);
+
+          sepIndex = buffer.indexOf("\n\n");
+        }
+      }
+
+      if (assistantIndex === -1) messages.value.push({ role: "assistant", content: "" });
+      usedOnline.value = true;
+      return;
+    }
+
+    const data = (await res.json()) as { answer?: string };
+    messages.value.push({ role: "assistant", content: data.answer ?? "" });
     usedOnline.value = true;
-  } catch {
-    messages.value.push({ role: "assistant", content: offlineAnswer(question) });
+  } catch (err) {
+    const offline = offlineAnswer(question);
+    if (assistantIndex !== -1 && messages.value[assistantIndex].content) {
+      messages.value[assistantIndex].content += "\n\n（网络异常，回答可能不完整）";
+      return;
+    }
+    await typeText(offline);
   } finally {
     loading.value = false;
+    scrollToBottom();
   }
 }
 </script>
